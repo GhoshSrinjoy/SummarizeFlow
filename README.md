@@ -63,5 +63,8 @@ The result: an elegant, JSON-formatted summary map of your entire codebase  perf
 
 1. **Clone the Repository**:
    ```bash
-   git clone https://github.com/yourusername/summarizeflow.git
-   cd summarizeflow
+   git clone https://github.com/GhoshSrinjoy/SummarizeFlow.git
+   cd SummarizeFlow
+   ```
+
+More of my work: [projects](https://ghoshsrinjoy.github.io/projects/) and [machine learning playgrounds](https://ghoshsrinjoy.github.io/spaces/) that run in your browser.
