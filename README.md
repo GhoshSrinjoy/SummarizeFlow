@@ -1,86 +1,200 @@
-*“I asked my AI to summarize my codebase. It replied, ‘You could’ve just written cleaner comments.’”*  
+*“I asked my AI to summarize my codebase. It replied, ‘You could’ve just written cleaner comments.’”*
 
-# 🧩 SummarizeFlow  
+# SummarizeFlow
 
-**SummarizeFlow** is a multi-agent, graph-based file summarizer built for complex projects with deep directory hierarchies.  
-It automatically reads, organizes, and summarizes files  turning messy folders into structured, high-level summaries.  
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Runs on Windows, macOS and Linux](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey)
+[![Built with Tauri 2](https://img.shields.io/badge/Tauri-2-24C8DB?logo=tauri&logoColor=white)](https://tauri.app)
+[![Rust 1.94.1 or later](https://img.shields.io/badge/Rust-1.94.1%2B-000000?logo=rust&logoColor=white)](https://rustup.rs)
+[![TypeScript, no framework](https://img.shields.io/badge/TypeScript-no%20framework-3178C6?logo=typescript&logoColor=white)](src)
+[![Local models through Ollama or LM Studio](https://img.shields.io/badge/local%20models-Ollama%20%7C%20LM%20Studio-555?logo=ollama&logoColor=white)](#choosing-a-model)
 
-Think of it as a **project-wide TL;DR generator** that actually understands dependencies.  
+A small bubble that floats on your desktop. Drop a folder on it and it explains every file, tells you how the
+project fits together, and answers questions about it.
 
-🔗 **Repo:** https://github.com/GhoshSrinjoy/SummarizeFlow  
+It runs on Windows, macOS and Linux, and works with models on your own computer, with ChatGPT, or with Claude.
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/bubble-dark.png">
+    <img src="docs/images/bubble.png" width="76" alt="The bubble">
+  </picture>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/bubble-working-dark.png">
+    <img src="docs/images/bubble-working.png" width="76" alt="The bubble with a progress ring while it works">
+  </picture>
+</p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.png">
+    <img src="docs/images/overview.png" width="400" alt="The panel showing an overview of a small project: what it is, how it fits together and where to start reading">
+  </picture>
+</p>
+
+[Getting started](#getting-started) · [Usage examples](#usage-examples) · [Choosing a model](#choosing-a-model) ·
+[How it works](#how-it-works) · [Development](#development)
+
+## Getting started
+
+**1. Get a model.** For one that runs on your computer, install [Ollama](https://ollama.com/download) and download a
+model. This one is about 3 GB:
+
+```bash
+ollama pull gemma3:4b
+```
+
+Larger models give better answers if your computer has the memory. To use ChatGPT or Claude instead, skip this step.
+
+**2. Build the app.** You need [Node.js](https://nodejs.org) 20.19 or later, [Rust](https://rustup.rs) 1.94.1 or later,
+and Tauri's [system libraries](https://tauri.app/start/prerequisites/) for your platform.
+
+```bash
+git clone https://github.com/GhoshSrinjoy/SummarizeFlow.git
+cd SummarizeFlow
+npm install
+npm run package
+```
+
+**3. Install it** from `src-tauri/target/release/bundle`. The installers aren't signed, so Windows and macOS will warn you
+the first time you open one.
+
+**4. Open a folder.** Click the bubble, choose a folder, and press **Summarise**.
+
+## Usage examples
+
+These use a small sample project that plans trips between cities, with a 3 GB model running locally.
+
+### Get to know a project
+
+Drop its folder on the bubble. Before anything is read by a model, you see how many files there are, how they link, and
+which were left out for being private. Press **Summarise** for the overview shown at the top of this page, with a summary
+of every file underneath.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/folder-dark.png">
+  <img src="docs/images/folder.png" width="360" alt="The panel after opening a folder: 6 files, 5 links between them, and .env listed as private and not read">
+</picture>
+
+### Ask about it
+
+Type a question in the box. Each answer lists the files it is based on, and you can follow up.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/question-dark.png">
+  <img src="docs/images/question.png" width="360" alt="Asking what happens if the weather service is down, and the answer">
+</picture>
+
+It helps to name a file, a feature or a behaviour, as in *How does `app.py` use `routes.py`?* Small models miss things now
+and then, so choose a larger one, ChatGPT or Claude when the details matter.
+
+### Summarise some text
+
+You don't need a folder. Paste an email, an article or an error message into the box and say what you want from it.
+
+### Save the result
+
+Press the save button and choose Markdown, or JSON that follows your folder structure:
+
+```json
+{
+  "project": "trip-planner",
+  "overview": "This project is a trip planner application that calculates the shortest route ...",
+  "files": {
+    "app.py": "This file is the main entry point for the trip planning application. ...",
+    "store.py": "This Python file manages a list of planned trips stored in a JSON file ...",
+    "web": {
+      "map.js": "This JavaScript file fetches a list of trips from a JSON file ..."
+    }
+  }
+}
+```
+
+That makes it easy to use in scripts. With [jq](https://jqlang.org), for example:
+
+```bash
+jq -r '.files.web["map.js"]' trip-planner-summary.json
+```
+
+## Choosing a model
+
+Click the model name under the message box.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/models-dark.png">
+  <img src="docs/images/models.png" width="360" alt="The model page, with a choice of this computer, ChatGPT or Claude">
+</picture>
+
+| Source | What you need | Where your files go |
+| --- | --- | --- |
+| **On this computer** | [Ollama](https://ollama.com/download) or LM Studio, with a model downloaded | Nowhere. Ollama's *cloud* models are the exception, and are labelled. |
+| **ChatGPT** | A ChatGPT account. Your usual browser opens and you approve. | OpenAI. Use counts toward your ChatGPT plan. |
+| **Claude** | A [Claude Console](https://platform.claude.com) API key, or a browser sign-in made with Anthropic's [`ant`](https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart) tool | Anthropic. Billed to your Console account. |
+
+ChatGPT uses OpenAI's [Sign in with ChatGPT](https://developers.openai.com/siwc/token-sharing-open-source) for open-source
+apps. Claude Pro and Max plans can't be used here, because Anthropic
+[doesn't allow](https://code.claude.com/docs/en/legal-and-compliance) other apps to use a Claude.ai sign-in.
+
+Your Claude key is kept in the system keychain. ChatGPT tokens are kept in a file in the app's data folder that only your
+user account can read.
+
+## Using the bubble
+
+- **Click** it to open the panel. **Esc** closes it again.
+- **Drag** it anywhere. It stays on top and remembers its place.
+- **Drop a folder** on it to open that folder.
+- **Right-click** it to quit.
+- You can close the panel while it works. A ring around the bubble shows progress, and stays full when it's done.
+
+## How it works
+
+1. **Reads the folder.** It follows `.gitignore` and leaves out media, lock files, generated files and anything over
+   2 MB. Files that look like credentials (`.env`, private keys and similar) are never read, and are listed so you can see
+   which they were.
+2. **Links the files.** It works out which files import which, for Python, JavaScript and TypeScript, Rust, Go, Java,
+   Kotlin, Scala, C, C++ and HTML.
+3. **Summarises each file**, starting with the ones others depend on. Small files share a request and several requests run
+   at once. Long files are read in sections.
+4. **Writes an overview**: what the project is, how it fits together, and where to start reading.
+5. **Answers questions**, using the files that match what you asked and the files linked to them. Each answer lists the
+   files it is based on.
+
+Summaries are kept on your computer. Next time, only files that changed are read again.
+
+## Development
+
+```bash
+npm run app            # run it while developing
+npm run package        # build an installer for this system
+npm run build && cargo test --lib --manifest-path src-tauri/Cargo.toml
+```
+
+Each system builds its own installers. The **Build** workflow on GitHub does all three, and pushing a tag such as
+`v2.0.0` puts them in a draft release.
+
+On Linux, Wayland doesn't let apps place their own windows or stay on top, so the bubble may behave like an ordinary
+window there. X11 has no such limit.
+
+### How it's put together
+
+The interface is plain TypeScript with no framework. Everything else is Rust, so sign-ins and file contents stay out of
+the web view. It is built with [Tauri](https://tauri.app), which uses the browser engine your system already has.
+
+| File | What it does |
+| --- | --- |
+| `src/main.ts` | The bubble: clicking, dragging, dropping |
+| `src/panel.ts` | The chat panel |
+| `src/models.ts` | Choosing and connecting a model |
+| `src-tauri/src/lib.rs` | What the interface can ask for |
+| `src-tauri/src/window.rs` | Turning the bubble into the panel and back |
+| `src-tauri/src/scan.rs` | Reading a folder and linking its files |
+| `src-tauri/src/summarize.rs` | Summaries and the overview |
+| `src-tauri/src/ask.rs` | Finding the right files for a question |
+| `src-tauri/src/providers/` | Local models, ChatGPT and Claude |
+
+## License
+
+[MIT](LICENSE)
 
 ---
-
-## Executive Summary  
-
-When projects grow, documentation often doesn’t. SummarizeFlow fixes that by using a **graph of intelligent agents** that scan your entire file structure, summarize each file, and connect the dots.  
-
-Each file becomes a **node in a graph**, each dependency an **edge**, and each summary part of a **bigger story**.  
-
-The result: an elegant, JSON-formatted summary map of your entire codebase  perfect for onboarding, audits, or quick understanding of large repositories.  
-## Features
-
-- **Graph-Based Processing**: Files are treated as nodes in a graph, allowing for flexible processing order and dependency management.
-- **Automatic Summarization**: Summarizes the content of text-based files using an integrated language model.
-- **Streamlit Integration**: User-friendly interface powered by Streamlit, providing real-time progress updates and final summary output.
-- **JSON Output**: Summaries are saved in a structured JSON format, reflecting the folder hierarchy.
-
-## How It Works
-
-1. **Directory Walk and Graph Construction**:
-   - The application starts by walking through the provided directory and reading each file. 
-   - Each file is added as a node in a directed graph. Edges can be defined between nodes to represent dependencies or processing order.
-
-2. **Graph-Based Summarization**:
-   - The files (nodes) are processed based on the graph's structure. Nodes are traversed in topological order, ensuring that any dependencies are respected.
-   - The content of each file is passed to a language model, which generates a summary.
-
-3. **Real-Time Progress Updates**:
-   - As files are processed, progress is displayed in the Streamlit interface. Users can see which files are being summarized and the time taken for each.
-
-4. **Output**:
-   - The summarized content is saved in a JSON file, maintaining the original folder hierarchy. The JSON output can be easily used for further processing or analysis.
-
-## Project Structure
-
-- **`main.py`**: The entry point of the application. It initializes the Streamlit interface and starts the summarization process.
-- **`supervisor.py`**: Contains the `SupervisorAgent` class, which manages the overall process, including graph construction, file processing, and final output generation.
-- **`file_reader.py`**: Contains the `FileReaderAgent` class, responsible for walking through the directory structure, reading files, and constructing the graph.
-- **`summarizer.py`**: Contains the `SummarizerAgent` class, which interacts with the language model to generate summaries for each file.
-- **`json_writer.py`**: Contains the `JSONWriterAgent` class, which formats and writes the summarized data into a structured JSON file.
-
-## Installation
-
-### Requirements
-
-- Python 3.9 or newer
-- [Ollama](https://ollama.com/download), which runs the model on your computer
-- Streamlit
-- NetworkX
-- LangChain, older than version 0.4
-
-### Setup
-
-1. **Clone the Repository**:
-   ```bash
-   git clone https://github.com/GhoshSrinjoy/SummarizeFlow.git
-   cd SummarizeFlow
-   ```
-
-2. **Get the Model** (Llama 3.1, 4.9 GB):
-   ```bash
-   ollama pull llama3.1
-   ```
-
-3. **Install the Packages**. With newer versions of LangChain, the app doesn't start:
-   ```bash
-   pip install streamlit networkx "langchain<0.4" "langchain-community<0.4"
-   ```
-
-4. **Start the App**:
-   ```bash
-   streamlit run main.py
-   ```
-   It opens in your browser. Enter the path of a folder and press **Start Processing**. The app reads every file in it, so choose a folder with text and code. The summaries are saved in `output.json`.
 
 More of my work: [projects](https://ghoshsrinjoy.github.io/projects/) and [machine learning playgrounds](https://ghoshsrinjoy.github.io/spaces/) that run in your browser.
