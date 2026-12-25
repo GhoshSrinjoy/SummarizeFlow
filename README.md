@@ -53,11 +53,11 @@ The result: an elegant, JSON-formatted summary map of your entire codebase  perf
 
 ### Requirements
 
-- Python 3.7+
+- Python 3.9 or newer
+- [Ollama](https://ollama.com/download), which runs the model on your computer
 - Streamlit
 - NetworkX
-- LangChain
-- Timeout-Decorator
+- LangChain, older than version 0.4
 
 ### Setup
 
@@ -66,5 +66,21 @@ The result: an elegant, JSON-formatted summary map of your entire codebase  perf
    git clone https://github.com/GhoshSrinjoy/SummarizeFlow.git
    cd SummarizeFlow
    ```
+
+2. **Get the Model** (Llama 3.1, 4.9 GB):
+   ```bash
+   ollama pull llama3.1
+   ```
+
+3. **Install the Packages**. With newer versions of LangChain, the app doesn't start:
+   ```bash
+   pip install streamlit networkx "langchain<0.4" "langchain-community<0.4"
+   ```
+
+4. **Start the App**:
+   ```bash
+   streamlit run main.py
+   ```
+   It opens in your browser. Enter the path of a folder and press **Start Processing**. The app reads every file in it, so choose a folder with text and code. The summaries are saved in `output.json`.
 
 More of my work: [projects](https://ghoshsrinjoy.github.io/projects/) and [machine learning playgrounds](https://ghoshsrinjoy.github.io/spaces/) that run in your browser.
