@@ -199,6 +199,8 @@ fn read_all(paths: Vec<(PathBuf, String)>) -> Vec<(String, Read)> {
 fn read_text(path: &Path, rel: &str) -> Read {
     let Ok(bytes) = std::fs::read(path) else { return Read::Unreadable };
     let Some(text) = decode(&bytes) else { return Read::Binary };
+    // Windows ends a line with two characters. For a model, the extra one is a token in every line.
+    let text = text.replace("\r\n", "\n");
     if text.contains("-----BEGIN") && text.contains("PRIVATE KEY-----") && text.len() < 16_384 {
         return Read::Secret;
     }
@@ -610,8 +612,9 @@ mod tests {
     fn reads_utf16_and_notebooks() {
         let utf16: Vec<u8> = [0xFF, 0xFE].into_iter().chain("numpy".encode_utf16().flat_map(u16::to_le_bytes)).collect();
         let nb = br#"{"cells":[{"cell_type":"code","source":["x = 1\n","y = 2"],"outputs":["BIG"]}]}"#;
-        let (_d, p) = project(&[("n.ipynb", nb), ("requirements.txt", &utf16)]);
+        let (_d, p) = project(&[("n.ipynb", nb), ("requirements.txt", &utf16), ("windows.txt", b"one\r\ntwo\r\n")]);
         assert_eq!(p.files[0].text, "[code]\nx = 1\ny = 2\n\n");
         assert_eq!(p.files[1].text, "numpy");
+        assert_eq!(p.files[2].text, "one\ntwo\n");
     }
 }

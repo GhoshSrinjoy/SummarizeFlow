@@ -43,7 +43,8 @@ model. This one is about 3 GB:
 ollama pull gemma3:4b
 ```
 
-Larger models give better answers if your computer has the memory. To use ChatGPT or Claude instead, skip this step.
+Larger models give better answers if your computer has the memory. With 24 GB of graphics memory, try
+`muse-glimmer-1.5:30b`, a download of 19 GB. To use ChatGPT or Claude instead, skip this step.
 
 **2. Build the app.** You need [Node.js](https://nodejs.org) 20.19 or later, [Rust](https://rustup.rs) 1.94.1 or later,
 and Tauri's [system libraries](https://tauri.app/start/prerequisites/) for your platform.
@@ -152,13 +153,28 @@ user account can read.
    which they were.
 2. **Links the files.** It works out which files import which, for Python, JavaScript and TypeScript, Rust, Go, Java,
    Kotlin, Scala, C, C++ and HTML.
-3. **Summarises each file**, starting with the ones others depend on. Small files share a request and several requests run
-   at once. Long files are read in sections.
-4. **Writes an overview**: what the project is, how it fits together, and where to start reading.
-5. **Answers questions**, using the files that match what you asked and the files linked to them. Each answer lists the
-   files it is based on.
+3. **Shortens the code.** A syntax tree shows where functions begin and end. Long ones are cut to how each of their steps
+   begins, with a note on what was left out. Names, signatures and comments stay. This takes a third to a half off what the
+   model has to read.
+4. **Summarises each file**, starting with the ones others depend on. Small files share a request and several requests run
+   at once. A file that is still too long is read from beginning to end in parts that overlap a little. Before each part,
+   the model is reminded of its notes on the ones before.
+5. **Writes an overview**: what the project is, how it fits together, and where to start reading.
+6. **Answers questions.** The model picks the files to read from a list of what each one is about and defines, and a word
+   search adds what it may have missed. Of long code it sees the outline, with the functions that match in full. Of other
+   long files it sees the notes and the passages that match. Each answer lists the files it is based on.
 
-Summaries are kept on your computer. Next time, only files that changed are read again.
+Summaries are kept on your computer. Next time, only files that changed are read again, and a long file continues where it
+was stopped.
+
+### Fitting the model to your computer
+
+How much a model can read at once depends on graphics memory. If the model doesn't fit there completely, it becomes several
+times slower. So with Ollama, the app looks at how much is free, and asks for as much context as fits next to the model:
+between 8,192 and 32,768 tokens. The parts of a long file are cut to match. If the free memory can't be read, it asks for
+16,384. Should loading fail, it tries again, with less if it has to.
+
+A small model sometimes loses its way and repeats itself without end. The app notices, stops it and asks once more.
 
 ## Development
 
@@ -187,6 +203,7 @@ the web view. It is built with [Tauri](https://tauri.app), which uses the browse
 | `src-tauri/src/lib.rs` | What the interface can ask for |
 | `src-tauri/src/window.rs` | Turning the bubble into the panel and back |
 | `src-tauri/src/scan.rs` | Reading a folder and linking its files |
+| `src-tauri/src/code.rs` | Shortening code and finding its functions |
 | `src-tauri/src/summarize.rs` | Summaries and the overview |
 | `src-tauri/src/ask.rs` | Finding the right files for a question |
 | `src-tauri/src/providers/` | Local models, ChatGPT and Claude |

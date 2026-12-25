@@ -21,6 +21,7 @@ export interface Folder {
 
 export type Progress =
   | { type: "files"; done: number; total: number; path: string; summary: string }
+  | { type: "part"; path: string; part: number; parts: number }
   | { type: "overview" }
   | { type: "text"; text: string };
 

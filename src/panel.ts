@@ -240,6 +240,8 @@ export function createPanel(root: HTMLElement, hooks: Hooks) {
         while (feed.childElementCount > 30) feed.lastElementChild!.remove();
         count.textContent = `${p.done.toLocaleString()} of ${p.total.toLocaleString()}`;
         hooks.progress(part * 0.95);
+      } else if (p.type === "part") {
+        what.textContent = `${p.path}, part ${p.part} of ${p.parts}`;
       } else if (p.type === "overview") {
         what.textContent = "Writing the overview…";
         count.textContent = "";
@@ -330,7 +332,7 @@ export function createPanel(root: HTMLElement, hooks: Hooks) {
   }
 
   function entry(path: string, summary: string) {
-    return el("div", {}, fileLink(path), el("p", {}, summary));
+    return el("div", {}, fileLink(path), markdown(summary));
   }
 
   function fileLink(path: string) {

@@ -227,7 +227,7 @@ async fn answers_stream_and_limits_are_explained() {
     let prompt = Prompt {
         system: "Be brief.".into(),
         turns: vec![Turn { user: true, text: "hi".into() }, Turn { user: false, text: "hey".into() }, Turn { user: true, text: "go".into() }],
-        depth: Depth::Quick,
+        ..Prompt::quick("", String::new())
     };
     let seen = StdMutex::new(String::new());
     assert_eq!(chatgpt.ask("gpt-a", &prompt, &|t| seen.lock().unwrap().push_str(t)).await.unwrap(), "Hello");

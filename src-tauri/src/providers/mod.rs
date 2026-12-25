@@ -33,6 +33,11 @@ pub struct Prompt {
     pub system: String,
     pub turns: Vec<Turn>,
     pub depth: Depth,
+    /// About how many tokens the answer needs at the very most. Small models don't always stop by
+    /// themselves.
+    pub most: Option<usize>,
+    /// Set after an answer that was no use, so that the next one is different.
+    pub again: bool,
 }
 
 #[derive(Clone, Debug, Deserialize)]
@@ -43,7 +48,10 @@ pub struct Turn {
 
 impl Prompt {
     pub fn quick(system: &str, text: String) -> Self {
-        Self { system: system.into(), turns: vec![Turn { user: true, text }], depth: Depth::Quick }
+        Self { depth: Depth::Quick, ..Self::thorough(system.into(), vec![Turn { user: true, text }]) }
+    }
+    pub fn thorough(system: String, turns: Vec<Turn>) -> Self {
+        Self { system, turns, depth: Depth::Thorough, most: None, again: false }
     }
 }
 
@@ -60,6 +68,8 @@ pub struct Limits {
     pub at_once: usize,
     /// Small files are sent together up to this many characters.
     pub batch: usize,
+    /// A file longer than this is read in parts.
+    pub piece: usize,
     /// The most text to put in one request.
     pub context: usize,
 }
@@ -76,6 +86,15 @@ pub enum FailKind {
     Other,
 }
 
+/// What was wrong with a request that is worth making in another way.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Flaw {
+    /// More text than the model can take at once.
+    TooLong,
+    /// The answer didn't come to an end.
+    RanOn,
+}
+
 #[derive(Clone, Debug, Serialize)]
 pub struct Fail {
     pub kind: FailKind,
@@ -83,11 +102,13 @@ pub struct Fail {
     /// Set when the same request may work after this long.
     #[serde(skip)]
     pub retry: Option<Duration>,
+    #[serde(skip)]
+    pub flaw: Option<Flaw>,
 }
 
 impl Fail {
     pub fn new(kind: FailKind, message: impl Into<String>) -> Self {
-        Self { kind, message: message.into(), retry: None }
+        Self { kind, message: message.into(), retry: None, flaw: None }
     }
     pub fn other(message: impl Into<String>) -> Self {
         Self::new(FailKind::Other, message)
@@ -97,6 +118,10 @@ impl Fail {
     }
     pub fn after(mut self, wait: Duration) -> Self {
         self.retry = Some(wait);
+        self
+    }
+    pub fn flawed(mut self, flaw: Flaw) -> Self {
+        self.flaw = Some(flaw);
         self
     }
 }
@@ -130,8 +155,21 @@ impl Engine {
     pub fn limits(&self) -> Limits {
         match self {
             Self::Local(local) => local.limits(),
-            _ => Limits { at_once: 6, batch: 40_000, context: 300_000 },
+            _ => Limits { at_once: 6, batch: 40_000, piece: 200_000, context: 300_000 },
         }
+    }
+
+    /// Gets the model ready to answer. One on this computer may have to be loaded first, and only then is
+    /// it known how much text it can take at once.
+    pub async fn ready(mut self, stop: &CancellationToken) -> Result<Self, Fail> {
+        if let Self::Local(local) = &mut self {
+            tokio::select! {
+                biased;
+                _ = stop.cancelled() => return Err(Fail::cancelled()),
+                done = local.ready() => done?,
+            }
+        }
+        Ok(self)
     }
 
     /// Sends the prompt, passing text to `on_text` as it arrives, and returns all of it.

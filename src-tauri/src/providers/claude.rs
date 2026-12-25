@@ -256,7 +256,7 @@ mod tests {
                 Turn { user: false, text: "yes?".into() },
                 Turn { user: true, text: "say hello".into() },
             ],
-            depth: Depth::Quick,
+            ..Prompt::quick("", String::new())
         };
         let answer = claude(&api).ask(DEFAULT_MODEL, &prompt, &|t| seen.lock().unwrap().push_str(t)).await.unwrap();
         assert_eq!((answer.as_str(), seen.lock().unwrap().as_str()), ("Hello", "Hello"));

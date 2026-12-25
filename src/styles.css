@@ -467,7 +467,8 @@ header .end {
   font-weight: 600;
 }
 
-.reply code {
+.reply code,
+.feed code {
   font: 12px/1.45 var(--mono);
   padding: 1px 4px;
   border-radius: 4px;
@@ -517,6 +518,10 @@ header .end {
 
 .feed p {
   margin: 0;
+}
+
+.feed p + p {
+  margin-top: 6px;
 }
 
 .wait {

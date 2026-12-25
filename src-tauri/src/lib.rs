@@ -1,4 +1,5 @@
 mod ask;
+mod code;
 mod export;
 mod providers;
 mod scan;
@@ -36,6 +37,8 @@ struct App {
 struct Folder {
     project: Arc<Project>,
     summaries: Arc<HashMap<usize, String>>,
+    /// What each part of a long file says.
+    notes: Arc<HashMap<usize, String>>,
     overview: String,
 }
 
@@ -116,7 +119,7 @@ async fn open(app: &App, path: PathBuf) -> Reply<FolderView> {
     let project = Arc::new(project);
     let seen = view(app, &project).await;
     app.store.update_settings(|s| s.last_folder = Some(PathBuf::from(&seen.path)));
-    *app.folder.lock().unwrap() = Some(Folder { project, summaries: Default::default(), overview: String::new() });
+    *app.folder.lock().unwrap() = Some(Folder { project, summaries: Default::default(), notes: Default::default(), overview: String::new() });
     Ok(seen)
 }
 
@@ -151,7 +154,7 @@ struct Summary {
 async fn summarize_folder(app: State<'_, App>, progress: Channel<Progress>) -> Reply<Summary> {
     let folder = app.folder().ok_or_else(|| Fail::other("Choose a folder first."))?;
     let stop = app.begin();
-    let engine = app.providers.engine().await?;
+    let engine = app.providers.engine().await?.ready(&stop).await?;
     let report = |p: Progress| {
         let _ = progress.send(p);
     };
@@ -172,6 +175,7 @@ async fn summarize_folder(app: State<'_, App>, progress: Channel<Progress>) -> R
     // The user may have opened another folder in the meantime.
     if let Some(open) = app.folder.lock().unwrap().as_mut().filter(|f| Arc::ptr_eq(&f.project, &folder.project)) {
         open.summaries = Arc::new(done.summaries);
+        open.notes = Arc::new(done.notes);
         open.overview = done.overview;
     }
     Ok(summary)
@@ -186,9 +190,9 @@ struct AnswerView {
 #[tauri::command]
 async fn ask_question(app: State<'_, App>, turns: Vec<Turn>, text: Channel<String>) -> Reply<AnswerView> {
     let stop = app.begin();
-    let engine = app.providers.engine().await?;
+    let engine = app.providers.engine().await?.ready(&stop).await?;
     let folder = app.folder();
-    let about = folder.as_ref().map(|f| (&*f.project, &*f.summaries, f.overview.as_str()));
+    let about = folder.as_ref().map(|f| ask::Known { project: &f.project, summaries: &f.summaries, notes: &f.notes, overview: &f.overview });
     let on_text = |t: &str| {
         let _ = text.send(t.to_string());
     };
