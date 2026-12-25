@@ -58,13 +58,8 @@ export function markdown(text: string): DocumentFragment {
     } else if (/^#{1,6}\s/.test(line)) {
       out.append(el("h3", {}, ...inline(line.replace(/^#+\s+/, ""))));
       i++;
-    } else if (BULLET.test(line)) {
-      const list = el(/^\s*\d/.test(line) ? "ol" : "ul");
-      for (; i < lines.length && lines[i].trim(); i++) {
-        if (BULLET.test(lines[i])) list.append(el("li", {}, ...inline(lines[i].replace(BULLET, ""))));
-        else list.lastElementChild?.append(" ", ...inline(lines[i].trim()));
-      }
-      out.append(list);
+    } else if (POINT.test(line)) {
+      i = list(out, lines, i);
     } else {
       const words: string[] = [];
       for (; i < lines.length && lines[i].trim() && !BREAK.test(lines[i]); i++) words.push(lines[i].trim());
@@ -74,15 +69,48 @@ export function markdown(text: string): DocumentFragment {
   return out;
 }
 
-const BULLET = /^\s*(?:[-*•]|\d+[.)])\s+/;
+const POINT = /^(\s*)(?:[-*•]|(\d+)[.)])\s+/;
+const BLOCK = /^\s*(?:```|#{1,6}\s)/;
 const BREAK = /^\s*(?:```|#{1,6}\s|[-*•]\s|\d+[.)]\s)/;
 
+/** Adds the list that starts at a line, with the lists inside it, and returns the line after it. */
+function list(out: DocumentFragment, lines: string[], i: number): number {
+  // The lists that the next point can belong to, the innermost last.
+  const open: { indent: number; points: HTMLElement }[] = [];
+  for (; i < lines.length && !BLOCK.test(lines[i]); i++) {
+    const point = POINT.exec(lines[i]);
+    if (point) {
+      const [marker, { length: indent }, number] = point;
+      while (open.length && open[open.length - 1].indent > indent + 1) open.pop();
+      let last = open[open.length - 1];
+      if (last && indent <= last.indent + 1 && (last.points.tagName === "OL") !== !!number) {
+        open.pop();
+        last = open[open.length - 1];
+      }
+      if (!last || indent > last.indent + 1) {
+        const points = number ? el("ol", { start: Number(number) }) : el("ul");
+        (last?.points.lastElementChild ?? out).append(points);
+        open.push((last = { indent, points }));
+      }
+      last.points.append(el("li", {}, ...inline(lines[i].slice(marker.length))));
+    } else if (lines[i].trim()) {
+      open[open.length - 1].points.lastElementChild?.append(" ", ...inline(lines[i].trim()));
+    } else {
+      // Models like to leave blank lines between points. The list ends when something else follows.
+      while (i + 1 < lines.length && !lines[i + 1].trim()) i++;
+      if (i + 1 < lines.length && !POINT.test(lines[i + 1])) break;
+    }
+  }
+  return i;
+}
+
 function inline(text: string): (Node | string)[] {
-  return text.split(/(`[^`]+`|\*\*[^*]+\*\*)/).map((part) => {
+  return text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^\s*](?:[^*]*[^\s*])?\*(?!\w))/).map((part) => {
     if (part.length > 2 && part.startsWith("`") && part.endsWith("`")) return el("code", {}, part.slice(1, -1));
     if (part.length > 4 && part.startsWith("**") && part.endsWith("**")) {
       return el("strong", {}, ...inline(part.slice(2, -2)));
     }
+    if (part.length > 2 && part.startsWith("*") && part.endsWith("*")) return el("em", {}, ...inline(part.slice(1, -1)));
     return part;
   });
 }

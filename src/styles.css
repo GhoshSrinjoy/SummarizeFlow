@@ -461,6 +461,10 @@ header .end {
   margin-top: 4px;
 }
 
+.reply li > :is(ul, ol) {
+  margin: 4px 0 0;
+}
+
 .reply h3 {
   margin: 14px 0 4px;
   font-size: 13px;
