@@ -1,0 +1,53 @@
+[package]
+name = "summarizeflow"
+version = "2.0.0"
+description = "A floating assistant that summarises any folder and answers questions about it"
+edition = "2021"
+rust-version = "1.94.1"
+resolver = "3"
+
+[lib]
+name = "summarizeflow_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon", "macos-private-api"] }
+tauri-plugin-dialog = "2"
+tauri-plugin-opener = "2"
+tauri-plugin-single-instance = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = { version = "1", features = ["preserve_order"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "sync", "time", "net", "io-util", "process"] }
+tokio-util = "0.7"
+futures-util = "0.3"
+reqwest = { version = "0.13", features = ["json", "stream", "form"] }
+anthropic = "0.5"
+ignore = "0.4"
+blake3 = "1"
+regex = "1"
+aho-corasick = "1"
+base64 = "0.22"
+sha2 = "0.10"
+rand = "0.9"
+jsonwebtoken = { version = "10", default-features = false, features = ["aws_lc_rs"] }
+url = "2"
+keyring = { version = "3", features = ["apple-native", "windows-native", "async-secret-service", "tokio", "crypto-rust"] }
+sysinfo = { version = "0.38.4", default-features = false, features = ["system"] }
+
+[dev-dependencies]
+tempfile = "3"
+aws-lc-rs = "1"
+anthropic = { version = "0.5", features = ["test-util"] }
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = "s"
+panic = "abort"
+strip = true
